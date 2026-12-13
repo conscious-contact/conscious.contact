@@ -2,33 +2,28 @@
   "name": "conscious.contact3",
   "version": "1.0.0",
   "description": "",
-  "main": "index.js",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
   "scripts": {
-    "start": "npm-run-all -p dev:*",
-    "build": "run-s build:*",
-    "dev:11ty": "eleventy --serve",
-    "dev:css": "tailwindcss -i src/assets/css/tailwind.css -o _site/assets/css/style.css --watch",
-    "build:11ty": "rm -rf _site && eleventy",
-    "build:css": "tailwindcss -i src/assets/css/tailwind.css -o _site/assets/css/style.css --postcss"
+    "start": "rm -rf _site .11ty-vite && eleventy --serve",
+    "build": "rm -rf _site .11ty-vite && eleventy"
   },
   "keywords": [],
   "author": "",
   "license": "ISC",
   "devDependencies": {
-    "@11ty/eleventy": "2.0.1",
-    "@11ty/eleventy-plugin-vite": "4.0.0",
-    "autoprefixer": "10.4.20",
-    "css-loader": "7.1.2",
-    "dotenv": "16.4.5",
-    "npm-run-all": "4.1.5",
-    "postcss": "8.4.41",
-    "style-loader": "4.0.0",
-    "tailwindcss": "3.4.10"
+    "@11ty/eleventy": "3.1.8",
+    "@11ty/eleventy-plugin-vite": "8.0.0",
+    "@tailwindcss/vite": "4.3.5",
+    "dotenv": "18.0.10",
+    "tailwindcss": "4.3.5"
   },
   "dependencies": {
-    "algoliasearch": "5.2.3",
-    "alpinejs": "3.14.1",
-    "instantsearch.css": "8.5.0",
-    "instantsearch.js": "4.74.0"
+    "algoliasearch": "5.67.0",
+    "@alpinejs/csp": "3.17.6",
+    "instantsearch.css": "8.26.0",
+    "instantsearch.js": "4.124.0"
   }
 }

@@ -9,6 +9,7 @@
 # production
 /dist
 /_site
+/.11ty-vite
 /.cache
 
 # misc
