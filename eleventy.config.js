@@ -9,6 +9,9 @@ export default function (eleventyConfig) {
     "src/sitemap.xml": "public/sitemap.xml",
     "src/_headers": "public/_headers",
     "src/_redirects": "public/_redirects",
+    "src/favicon.ico": "public/favicon.ico",
+    "src/favicon.svg": "public/favicon.svg",
+    "src/apple-touch-icon.png": "public/apple-touch-icon.png",
   });
 
   eleventyConfig.addPlugin(EleventyVitePlugin, {
