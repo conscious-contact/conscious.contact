@@ -1,26 +1,36 @@
-<nav>
-  <div class="flex flex-wrap items-center justify-between mx-auto">
-    <a href="/" class="flex items-center self-center mr-8 md:mr-0">
-        <img src="/assets/img/cc.svg" class="mr-3 w-8 md:w-12" alt="Logo" />
-        <span class="self-center text-xl md:text-2xl font-semibold whitespace-nowrap">Conscious Contact</span>
+<nav aria-label="Primary">
+  <div class="flex flex-wrap items-center justify-between gap-4">
+    <a
+      href="/"
+      class="inline-flex items-center gap-3 min-h-[44px] text-white no-underline rounded-sm"
+      {% if page.url == "/" %}aria-current="page"{% endif %}
+    >
+      <img
+        src="/assets/img/cc.svg"
+        width="40"
+        height="30"
+        class="w-9 md:w-11 h-auto shrink-0"
+        alt=""
+      />
+      <span class="font-petrona text-xl md:text-2xl font-medium tracking-[-0.01em] whitespace-nowrap">
+        Conscious Contact
+      </span>
     </a>
-    <div class="self-end font-bold">
-      <ul class="flex flex-row space-x-4 md:space-x-8">
-        <li>
-          <a href="/search/" class="inline-block p-1 pl-0 md:p-2 md:pr-0">Search</a>
-        </li>
-        <li>
-          <a href="mailto:hello@conscious.contact" class="inline-block p-1 pl-0 md:p-2 md:pr-0">Contact</a>
-        </li>
-      </ul>
-    </div>
+    <ul class="flex flex-row items-center gap-5 md:gap-8">
+      <li>
+        <a
+          href="/search/"
+          class="nav-link"
+          {% if page.url == "/search/" %}aria-current="page"{% endif %}
+        >
+          Search
+        </a>
+      </li>
+      <li>
+        <a href="mailto:hello@conscious.contact" class="nav-link">
+          Contact
+        </a>
+      </li>
+    </ul>
   </div>
 </nav>
-
-
-{# <button data-collapse-toggle="navbar-default" type="button" class="inline-flex items-center p-2 w-10 h-10 justify-center text-sm text-gray-500 rounded-lg md:hidden hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-200 dark:text-gray-400 dark:hover:bg-gray-700 dark:focus:ring-gray-600" aria-controls="navbar-default" aria-expanded="false">
-    <span class="sr-only">Open main menu</span>
-    <svg class="w-5 h-5" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 17 14">
-      <path stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M1 1h15M1 7h15M1 13h15"/>
-    </svg>
-</button> #}

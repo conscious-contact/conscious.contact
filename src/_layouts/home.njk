@@ -2,17 +2,51 @@
 layout: base
 ---
 
-<header class="text-white p-6 md:p-8 lg:p-10" style="background-image: linear-gradient(to bottom, rgba(0,119,151,.5), rgba(0,119,151,0) 35%), url(/assets/img/header.jpg);">
-  <div class="container mx-auto">
+<header class="site-hero text-white px-6 py-6 md:px-10 md:py-8">
+  <div class="container mx-auto max-w-6xl">
     {% include "../_includes/nav.njk" %}
-    <div class="text-center py-32 px-4 sm:px-8 md:py-52 md:px-20">
-      <h1 class="text-4xl sm:text-6xl md:text-7xl lg:text-8xl my-6 md:my-8 font-bold drop-shadow-sm text-balance">{{heading}}</h1>
-      <p class="text-xl md:text-2xl md:mt-6 my-6 md:my-8 drop-shadow-sm text-balance">{{subheading}}</p>
+    <div class="text-center py-20 sm:py-28 md:py-36 px-2 sm:px-6">
+      <h1 class="font-petrona text-[clamp(2.25rem,1.4rem+3.4vw,4.5rem)] leading-[1.1] tracking-[-0.015em] font-medium max-w-4xl mx-auto text-balance drop-shadow-sm">
+        {{ heading }}
+      </h1>
+      <p class="mt-6 text-lg md:text-xl text-white/90 max-w-2xl mx-auto leading-relaxed text-pretty drop-shadow-sm">
+        {{ subheading }}
+      </p>
+      <div class="mt-10 max-w-xl mx-auto">
+        <search aria-label="Search recovery literature">
+          <form
+            action="/search/"
+            method="GET"
+            class="flex flex-col sm:flex-row items-stretch bg-surface border border-rule-strong rounded-[4px] p-1.5 shadow-sm focus-within:outline-2 focus-within:outline-brass-300 focus-within:outline-offset-2"
+          >
+            <label for="home-search" class="visually-hidden">
+              Search recovery literature
+            </label>
+            <input
+              id="home-search"
+              name="q"
+              type="search"
+              enterkeyhint="search"
+              autocorrect="off"
+              autocapitalize="none"
+              spellcheck="false"
+              placeholder="Search a phrase, step, or theme…"
+              class="flex-1 min-h-[48px] bg-transparent px-4 py-2 text-base text-ink placeholder:text-ink-subtle focus:outline-none"
+            />
+            <button
+              type="submit"
+              class="min-h-[48px] px-6 py-2.5 bg-pine-900 hover:bg-pine-800 text-white font-semibold text-base rounded-[3px] cursor-pointer transition-colors"
+            >
+              Search
+            </button>
+          </form>
+        </search>
+      </div>
     </div>
   </div>
 </header>
-<main>
-  <div class="container mx-auto">
-    {{content | safe}}
+<main id="main-content" class="flex-1">
+  <div class="container mx-auto max-w-6xl">
+    {{ content | safe }}
   </div>
 </main>

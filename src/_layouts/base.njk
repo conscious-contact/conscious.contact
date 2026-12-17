@@ -1,20 +1,25 @@
 <!DOCTYPE html>
 <html lang="en">
-    <head>
+  <head>
     <meta charset="UTF-8" />
     <meta http-equiv="X-UA-Compatible" content="IE=edge" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" href="/favicon.ico" sizes="32x32" />
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,100..900;1,100..900&family=Roboto+Flex:opsz,wght@8..144,100..1000&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/assets/css/tailwind.css">
-    <title>{{title}} - Conscious Contact</title>
-    <meta name="description" content="{{metaDescription}}">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Petrona:ital,wght@0,100..900;1,100..900&family=Roboto+Flex:opsz,wght@8..144,100..1000&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/assets/css/tailwind.css" />
+    <title>{{ title }} - Conscious Contact</title>
+    <meta name="description" content="{{ metaDescription }}" />
   </head>
-  <body class="font-roboto text-neutral-800">
-    {{content | safe}}
+  <body class="min-h-dvh flex flex-col bg-paper font-roboto text-ink antialiased">
+    <a href="#main-content" class="skip-link">Skip to main content</a>
+    {{ content | safe }}
+    {% include "../_includes/footer.njk" %}
   </body>
 </html>
