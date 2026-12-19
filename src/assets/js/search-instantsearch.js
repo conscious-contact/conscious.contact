@@ -1,11 +1,11 @@
 import { liteClient as algoliasearch } from "algoliasearch/lite";
 import instantsearch from "instantsearch.js";
 import { history } from "instantsearch.js/es/lib/routers";
+import { connectPagination } from "instantsearch.js/es/connectors";
 import {
   searchBox,
   hits,
   configure,
-  pagination,
   refinementList,
   currentRefinements,
   clearRefinements,
@@ -47,6 +47,147 @@ function restoreInputFocus({ focusInput, selectionStart, selectionEnd }) {
     }
   }
 }
+
+function resolveContainer(container) {
+  return typeof container === "string"
+    ? document.querySelector(container)
+    : container;
+}
+
+function createDisabledPaginationButton(label) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "ais-Pagination-link";
+  button.disabled = true;
+  button.textContent = label;
+  return button;
+}
+
+function createPaginationLink({
+  label,
+  page,
+  currentRefinement,
+  createURL,
+  refine,
+  ariaLabel,
+  isCurrent = false,
+}) {
+  const link = document.createElement("a");
+  link.className = "ais-Pagination-link";
+  link.href = createURL(page);
+  link.textContent = label;
+  if (ariaLabel) {
+    link.setAttribute("aria-label", ariaLabel);
+  }
+  if (isCurrent) {
+    link.setAttribute("aria-current", "page");
+  }
+  link.addEventListener("click", (event) => {
+    if (
+      event.button !== 0 ||
+      event.metaKey ||
+      event.ctrlKey ||
+      event.shiftKey ||
+      event.altKey
+    ) {
+      return;
+    }
+    event.preventDefault();
+    if (page !== currentRefinement) {
+      refine(page);
+    }
+  });
+  return link;
+}
+
+const accessiblePagination = connectPagination(
+  (renderOptions) => {
+    const {
+      pages,
+      currentRefinement,
+      isFirstPage,
+      isLastPage,
+      canRefine,
+      refine,
+      createURL,
+      widgetParams,
+    } = renderOptions;
+
+    const container = resolveContainer(widgetParams.container);
+    if (!container) return;
+
+    container.hidden = !canRefine;
+    if (!canRefine) {
+      container.replaceChildren();
+      return;
+    }
+
+    const list = document.createElement("ul");
+    list.className = "ais-Pagination-list";
+
+    const prevItem = document.createElement("li");
+    prevItem.className = isFirstPage
+      ? "ais-Pagination-item ais-Pagination-item--previousPage ais-Pagination-item--disabled"
+      : "ais-Pagination-item ais-Pagination-item--previousPage";
+    prevItem.appendChild(
+      isFirstPage
+        ? createDisabledPaginationButton("Previous")
+        : createPaginationLink({
+            label: "Previous",
+            page: currentRefinement - 1,
+            currentRefinement,
+            createURL,
+            refine,
+          })
+    );
+    list.appendChild(prevItem);
+
+    for (const page of pages) {
+      const isCurrent = page === currentRefinement;
+      const item = document.createElement("li");
+      item.className = isCurrent
+        ? "ais-Pagination-item ais-Pagination-item--page ais-Pagination-item--selected"
+        : "ais-Pagination-item ais-Pagination-item--page";
+      item.appendChild(
+        createPaginationLink({
+          label: String(page + 1),
+          page,
+          currentRefinement,
+          createURL,
+          refine,
+          ariaLabel: `Page ${page + 1}`,
+          isCurrent,
+        })
+      );
+      list.appendChild(item);
+    }
+
+    const nextItem = document.createElement("li");
+    nextItem.className = isLastPage
+      ? "ais-Pagination-item ais-Pagination-item--nextPage ais-Pagination-item--disabled"
+      : "ais-Pagination-item ais-Pagination-item--nextPage";
+    nextItem.appendChild(
+      isLastPage
+        ? createDisabledPaginationButton("Next")
+        : createPaginationLink({
+            label: "Next",
+            page: currentRefinement + 1,
+            currentRefinement,
+            createURL,
+            refine,
+          })
+    );
+    list.appendChild(nextItem);
+
+    container.replaceChildren(list);
+  },
+  ({ widgetParams }) => {
+    const container = resolveContainer(widgetParams.container);
+    if (!container) return;
+    container.hidden = true;
+    container.replaceChildren();
+  }
+);
 
 function createSearchInstance(initialQuery = "") {
   const algoliaClient = algoliasearch(APP_ID, SEARCH_ONLY_API_KEY);
@@ -269,15 +410,9 @@ function createSearchInstance(initialQuery = "") {
     configure({
       hitsPerPage: 10,
     }),
-    pagination({
+    accessiblePagination({
       container: "#pagination",
-      showFirst: false,
-      showLast: false,
       padding: 2,
-      templates: {
-        previous: () => "Previous",
-        next: () => "Next",
-      },
     }),
     refinementList({
       container: "#refinement-list",
