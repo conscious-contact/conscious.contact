@@ -16,13 +16,15 @@
   "devDependencies": {
     "@11ty/eleventy": "3.1.8",
     "@11ty/eleventy-plugin-vite": "8.0.0",
+    "@fontsource-variable/roboto-flex": "5.3.2",
+    "@fontsource/petrona": "5.3.1",
     "@tailwindcss/vite": "4.3.5",
     "dotenv": "18.0.10",
     "tailwindcss": "4.3.5"
   },
   "dependencies": {
-    "algoliasearch": "5.67.0",
     "@alpinejs/csp": "3.17.6",
+    "algoliasearch": "5.67.0",
     "instantsearch.css": "8.26.0",
     "instantsearch.js": "4.124.0"
   }
