@@ -136,9 +136,9 @@
 .site-hero::before {
   background-image: linear-gradient(
     to bottom,
-    rgba(17, 45, 54, 0.72) 0%,
-    rgba(17, 45, 54, 0.42) 38%,
-    rgba(17, 45, 54, 0.62) 100%
+    rgba(17, 45, 54, 0.84) 0%,
+    rgba(17, 45, 54, 0.7) 38%,
+    rgba(17, 45, 54, 0.78) 100%
   );
 }
 
@@ -168,15 +168,18 @@
   align-items: center;
   min-block-size: 44px;
   padding-inline: 0.25rem;
-  color: rgba(255, 255, 255, 0.92);
+  color: #ffffff;
   font-weight: 600;
   letter-spacing: 0.01em;
   text-decoration: none;
   transition: color 0.15s ease;
 }
 
-.nav-link:hover {
-  color: #ffffff;
+.nav-link:hover:not([aria-current="page"]) {
+  text-decoration: underline;
+  text-decoration-color: var(--color-brass-300);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 0.35rem;
 }
 
 .nav-link[aria-current="page"] {
