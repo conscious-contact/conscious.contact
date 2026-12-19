@@ -22,7 +22,6 @@
   },
   "dependencies": {
     "algoliasearch": "5.67.0",
-    "@alpinejs/csp": "3.17.6",
     "instantsearch.css": "8.26.0",
     "instantsearch.js": "4.124.0"
   }

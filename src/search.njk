@@ -17,14 +17,13 @@ metaDescription: Search 12-step recovery literature. Quickly find specific passa
     <aside
       aria-label="Filter by book"
       class="search-sidebar md:w-64 lg:w-72 md:shrink-0 md:sticky md:top-6"
-      x-data="bookFilter"
     >
       <div class="md:hidden">
         <button
           type="button"
           class="inline-flex items-center justify-between gap-2 w-full min-h-[44px] bg-surface border border-rule-strong rounded-[4px] px-3.5 py-2 text-sm font-semibold text-ink cursor-pointer hover:bg-surface-subtle"
-          x-on:click="toggle"
-          :aria-expanded="expandedAttr"
+          data-book-filter-toggle
+          aria-expanded="false"
           aria-controls="book-filter-panel"
         >
           <span class="inline-flex items-center gap-2">
@@ -51,7 +50,7 @@ metaDescription: Search 12-step recovery literature. Quickly find specific passa
           </span>
           <svg
             class="w-4 h-4 text-ink-muted transition-transform duration-150 shrink-0"
-            :class="chevronClass"
+            data-book-filter-chevron
             xmlns="http://www.w3.org/2000/svg"
             fill="none"
             viewBox="0 0 24 24"
@@ -64,7 +63,7 @@ metaDescription: Search 12-step recovery literature. Quickly find specific passa
         </button>
       </div>
 
-      <div id="book-filter-panel" class="search-panel__filters mt-3 md:mt-0" :class="panelClass">
+      <div id="book-filter-panel" class="search-panel__filters mt-3 md:mt-0 hidden md:block">
         <div class="bg-surface border border-rule rounded-[4px] p-4 md:p-5">
           <h2 class="text-xs font-bold uppercase tracking-[0.08em] text-ink-muted pb-3 mb-3 border-b border-rule">
             Books

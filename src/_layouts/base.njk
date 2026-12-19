@@ -8,6 +8,10 @@
     <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    {%- if preconnectAlgolia and global.algoliaAppId %}
+    <link rel="preconnect" href="https://{{ global.algoliaAppId }}-dsn.algolia.net" crossorigin />
+    <link rel="dns-prefetch" href="https://{{ global.algoliaAppId }}-dsn.algolia.net" />
+    {%- endif %}
     <link rel="stylesheet" href="/assets/css/tailwind.css" />
     <title>{{ title }} - Conscious Contact</title>
     <meta name="description" content="{{ metaDescription }}" />
