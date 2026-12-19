@@ -305,6 +305,11 @@ function createSearchInstance(initialQuery = "") {
   ]);
 
   function enhanceSearchInput() {
+    const form = document.querySelector("#searchbox .ais-SearchBox-form");
+    if (form) {
+      form.setAttribute("aria-label", "Search recovery literature");
+    }
+
     const input = document.querySelector("#searchbox .ais-SearchBox-input");
     if (!input) return;
     input.setAttribute("enterkeyhint", "search");
