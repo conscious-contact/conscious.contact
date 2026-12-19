@@ -1,383 +1,5 @@
-import { liteClient as algoliasearch } from "algoliasearch/lite";
-import instantsearch from "instantsearch.js";
-import { history } from "instantsearch.js/es/lib/routers";
-import {
-  searchBox,
-  hits,
-  configure,
-  pagination,
-  refinementList,
-  currentRefinements,
-  clearRefinements,
-  stats,
-} from "instantsearch.js/es/widgets";
 import Alpine from "@alpinejs/csp";
 import "../css/search.css";
-
-const {
-  appId: APP_ID,
-  searchOnlyApiKey: SEARCH_ONLY_API_KEY,
-  indexName: INDEX_NAME,
-  refinementAttribute: REFINEMENT_ATTRIBUTE,
-} = __ALGOLIA_CONFIG__;
-
-const SUGGESTED_QUERIES = [
-  "conscious contact",
-  "serenity",
-  "willingness",
-  "resentment",
-  "amends",
-  "humility",
-  "gratitude",
-  "fourth step",
-];
-
-const algoliaClient = algoliasearch(APP_ID, SEARCH_ONLY_API_KEY);
-
-const searchClient = {
-  ...algoliaClient,
-  search(requests) {
-    const requestList = Array.isArray(requests)
-      ? requests
-      : (requests?.requests ?? []);
-    if (
-      requestList.length > 0 &&
-      requestList.every((req) => !(req.params?.query ?? req.query))
-    ) {
-      return Promise.resolve({
-        results: requestList.map(() => ({
-          hits: [],
-          nbHits: 0,
-          nbPages: 0,
-          page: 0,
-          processingTimeMS: 0,
-          hitsPerPage: 0,
-          exhaustiveNbHits: false,
-          query: "",
-          params: "",
-        })),
-      });
-    }
-
-    return algoliaClient.search(requests);
-  },
-};
-
-const search = instantsearch({
-  indexName: INDEX_NAME,
-  searchClient,
-  insights: false,
-  routing: {
-    router: history({
-      cleanUrlOnDispose: false,
-      windowTitle({ query }) {
-        return query
-          ? `“${query}” - Search Recovery Literature - Conscious Contact`
-          : "Search Recovery Literature - Conscious Contact";
-      },
-      createURL({ qsModule, routeState, location }) {
-        const queryParameters = {};
-        if (routeState.query) {
-          queryParameters.q = routeState.query;
-        }
-        if (routeState.books && routeState.books.length > 0) {
-          queryParameters.book = routeState.books;
-        }
-        if (routeState.page && routeState.page > 1) {
-          queryParameters.page = routeState.page;
-        }
-        const queryString = qsModule.stringify(queryParameters, {
-          addQueryPrefix: true,
-          arrayFormat: "repeat",
-        });
-        return `${location.origin}${location.pathname}${queryString}`;
-      },
-      parseURL({ qsModule, location }) {
-        const { q = "", book, page } = qsModule.parse(location.search.slice(1));
-        const books = Array.isArray(book) ? book : book ? [book] : [];
-        return {
-          query: typeof q === "string" ? q : "",
-          books: books.filter((item) => typeof item === "string" && item.length > 0),
-          page: page ? Number(page) : undefined,
-        };
-      },
-    }),
-    stateMapping: {
-      stateToRoute(uiState) {
-        const indexUiState = uiState[INDEX_NAME] || {};
-        return {
-          query: indexUiState.query || "",
-          books: indexUiState.refinementList?.[REFINEMENT_ATTRIBUTE] || [],
-          page: indexUiState.page,
-        };
-      },
-      routeToState(routeState) {
-        const state = {};
-        if (routeState.query) {
-          state.query = routeState.query;
-        }
-        if (routeState.books && routeState.books.length > 0) {
-          state.refinementList = {
-            [REFINEMENT_ATTRIBUTE]: routeState.books,
-          };
-        }
-        if (routeState.page && routeState.page > 1) {
-          state.page = routeState.page;
-        }
-        return {
-          [INDEX_NAME]: state,
-        };
-      },
-    },
-  },
-});
-
-search.addWidgets([
-  searchBox({
-    container: "#searchbox",
-    placeholder: "Search a phrase, step, or theme…",
-    searchAsYouType: false,
-    autofocus: true,
-    templates: {
-      submit: ({ cssClasses }, { html }) => html`
-        <span class="${cssClasses.submitIcon}">Search</span>
-      `,
-      reset: ({ cssClasses }, { html }) => html`
-        <svg
-          class="${cssClasses.resetIcon}"
-          width="16"
-          height="16"
-          viewBox="0 0 20 20"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          aria-hidden="true"
-        >
-          <path stroke-linecap="round" d="M5 5l10 10M15 5 5 15" />
-        </svg>
-      `,
-    },
-  }),
-  stats({
-    container: "#stats",
-    templates: {
-      text(data, { html }) {
-        if (!data.query) {
-          return "";
-        }
-        const label = data.nbHits === 1 ? "passage" : "passages";
-        return html`
-          <span>
-            <strong>${data.nbHits.toLocaleString()}</strong> ${label} for “${data.query}”
-          </span>
-        `;
-      },
-    },
-  }),
-  hits({
-    container: "#hits",
-    templates: {
-      item: (hit, { html, components }) => html`
-        <article class="hit-card">
-          <header class="hit-card__header">
-            <h2 class="hit-card__title">
-              <cite>${hit.Book}</cite>
-            </h2>
-            <span class="hit-card__page">p. ${hit.Page}</span>
-          </header>
-          ${hit.Section
-            ? html`<p class="hit-card__section">${hit.Section}</p>`
-            : ""}
-          <blockquote class="hit-card__quote">
-            <p>${components.Highlight({ hit, attribute: "Content" })}</p>
-          </blockquote>
-          <footer class="hit-card__footer">
-            <button
-              type="button"
-              class="hit-card__copy"
-              data-copy-book="${hit.Book ?? ""}"
-              data-copy-page="${hit.Page ?? ""}"
-              data-copy-content="${hit.Content ?? ""}"
-            >
-              Copy passage
-            </button>
-          </footer>
-        </article>
-      `,
-      empty: (results, { html }) => {
-        if (!results.query) {
-          return html`
-            <div class="concordance-intro">
-              <p class="concordance-intro__eyebrow">Recovery Literature Concordance</p>
-              <h2 class="concordance-intro__title">
-                Search across Big Book, NA, and SA texts
-              </h2>
-              <p class="concordance-intro__body">
-                Enter a word or phrase above and press Enter, or begin with a theme below.
-              </p>
-              <div class="concordance-intro__chips">
-                ${SUGGESTED_QUERIES.map(
-                  (term) => html`
-                    <button
-                      type="button"
-                      class="suggestion-chip"
-                      data-query="${term}"
-                    >
-                      ${term}
-                    </button>
-                  `
-                )}
-              </div>
-              <p class="concordance-intro__note">
-                Indexed literature includes texts from Alcoholics Anonymous, Narcotics
-                Anonymous, and Sexaholics Anonymous.
-              </p>
-            </div>
-          `;
-        }
-
-        return html`
-          <div class="concordance-empty">
-            <h2 class="concordance-empty__title">
-              No passages found for “${results.query}”
-            </h2>
-            <p class="concordance-empty__body">
-              Try a shorter phrase, an alternate word form, or clear any active book filters.
-            </p>
-          </div>
-        `;
-      },
-    },
-  }),
-  configure({
-    hitsPerPage: 10,
-  }),
-  pagination({
-    container: "#pagination",
-    showFirst: false,
-    showLast: false,
-    padding: 2,
-    templates: {
-      previous: () => "Previous",
-      next: () => "Next",
-    },
-  }),
-  refinementList({
-    container: "#refinement-list",
-    attribute: REFINEMENT_ATTRIBUTE,
-    limit: 20,
-    sortBy: ["isRefined", "count:desc", "name:asc"],
-  }),
-  currentRefinements({
-    container: "#current-refinements",
-    includedAttributes: [REFINEMENT_ATTRIBUTE],
-    transformItems(items) {
-      return items.map((item) => ({
-        ...item,
-        label: "Book",
-      }));
-    },
-  }),
-  clearRefinements({
-    container: "#clear-refinements",
-    includedAttributes: [REFINEMENT_ATTRIBUTE],
-    templates: {
-      resetLabel: () => "Clear filters",
-    },
-  }),
-]);
-
-function enhanceSearchInput() {
-  const input = document.querySelector("#searchbox .ais-SearchBox-input");
-  if (!input) return;
-  input.setAttribute("enterkeyhint", "search");
-  input.setAttribute("autocorrect", "off");
-  input.setAttribute("autocapitalize", "none");
-  input.setAttribute("spellcheck", "false");
-  input.setAttribute("aria-label", "Search 12-step literature");
-}
-
-function syncWorkspaceState() {
-  const workspace = document.querySelector(".search-workspace");
-  const indexState = search.renderState[INDEX_NAME];
-  if (!workspace || !indexState) return;
-
-  const query = indexState.searchBox?.query || "";
-  const hasFacets = (indexState.refinementList?.[REFINEMENT_ATTRIBUTE]?.items?.length ?? 0) > 0;
-  const activeCount =
-    indexState.currentRefinements?.items?.reduce(
-      (sum, item) => sum + item.refinements.length,
-      0
-    ) ?? 0;
-
-  workspace.dataset.hasQuery = query.length > 0 ? "true" : "false";
-  workspace.dataset.hasFacets = hasFacets ? "true" : "false";
-
-  const countBadge = document.getElementById("mobile-filter-count");
-  if (countBadge) {
-    if (activeCount > 0) {
-      countBadge.textContent = String(activeCount);
-      countBadge.classList.remove("hidden");
-    } else {
-      countBadge.textContent = "";
-      countBadge.classList.add("hidden");
-    }
-  }
-}
-
-search.on("render", () => {
-  enhanceSearchInput();
-  syncWorkspaceState();
-});
-
-const hitsContainer = document.getElementById("hits");
-const copyStatus = document.getElementById("copy-status");
-
-if (hitsContainer) {
-  hitsContainer.addEventListener("click", async (event) => {
-    const suggestionBtn = event.target.closest("[data-query]");
-    if (suggestionBtn) {
-      const nextQuery = suggestionBtn.getAttribute("data-query");
-      if (nextQuery) {
-        search.setUiState((prev) => ({
-          ...prev,
-          [INDEX_NAME]: {
-            ...(prev[INDEX_NAME] || {}),
-            query: nextQuery,
-            page: 1,
-          },
-        }));
-      }
-      return;
-    }
-
-    const copyBtn = event.target.closest("[data-copy-content]");
-    if (copyBtn) {
-      const content = copyBtn.getAttribute("data-copy-content") || "";
-      const book = copyBtn.getAttribute("data-copy-book") || "";
-      const page = copyBtn.getAttribute("data-copy-page") || "";
-      const citation = page ? `${book}, p. ${page}` : book;
-      const formatted = `“${content}”\n— ${citation}`;
-
-      try {
-        await navigator.clipboard.writeText(formatted);
-        copyBtn.textContent = "Copied";
-        copyBtn.dataset.copied = "true";
-        if (copyStatus) {
-          copyStatus.textContent = `Copied passage from ${citation}.`;
-        }
-        window.setTimeout(() => {
-          copyBtn.textContent = "Copy passage";
-          delete copyBtn.dataset.copied;
-        }, 2000);
-      } catch {
-        if (copyStatus) {
-          copyStatus.textContent = "Unable to copy passage to clipboard.";
-        }
-      }
-    }
-  });
-}
 
 try {
   window.Alpine = Alpine;
@@ -401,8 +23,210 @@ try {
   console.error("Alpinejs start error", error);
 }
 
-try {
-  search.start();
-} catch (error) {
-  console.error("Algolia search boot error", error);
+const searchboxContainer = document.getElementById("searchbox");
+const hitsContainer = document.getElementById("hits");
+const statsContainer = document.getElementById("stats");
+const workspace = document.querySelector(".search-workspace");
+
+const staticForm = searchboxContainer?.querySelector(".ais-SearchBox-form") ?? null;
+const staticInput = searchboxContainer?.querySelector(".ais-SearchBox-input") ?? null;
+const staticReset = searchboxContainer?.querySelector(".ais-SearchBox-reset") ?? null;
+
+let modulePromise = null;
+let bootPromise = null;
+let controller = null;
+let pendingInteraction = null;
+
+function loadSearchModule() {
+  if (!modulePromise) {
+    modulePromise = import("./search-instantsearch.js").catch((error) => {
+      modulePromise = null;
+      throw error;
+    });
+  }
+  return modulePromise;
+}
+
+function preloadSearchModule() {
+  if (controller || modulePromise) return;
+  loadSearchModule().catch(() => {
+    // Swallow prefetch errors; surface feedback if the user actually submits or clicks a chip.
+  });
+}
+
+function showLoadError() {
+  if (workspace) {
+    workspace.dataset.hasError = "true";
+  }
+  if (statsContainer) {
+    statsContainer.innerHTML =
+      '<p class="ais-Stats-text">Unable to load search right now. Check your connection and try again.</p>';
+  }
+}
+
+function clearLoadError() {
+  if (workspace) {
+    delete workspace.dataset.hasError;
+  }
+  if (statsContainer && !controller) {
+    statsContainer.replaceChildren();
+  }
+}
+
+function syncStaticResetVisibility() {
+  if (!staticInput || !staticReset) return;
+  staticReset.hidden = staticInput.value.length === 0;
+}
+
+function detachStaticListeners() {
+  if (staticInput) {
+    staticInput.removeEventListener("focus", preloadSearchModule);
+    staticInput.removeEventListener("input", handleStaticInput);
+  }
+  if (staticForm) {
+    staticForm.removeEventListener("submit", handleStaticSubmit);
+    staticForm.removeEventListener("reset", handleStaticReset);
+  }
+  if (hitsContainer) {
+    hitsContainer.removeEventListener("pointerenter", handleChipPointerEnter, true);
+    hitsContainer.removeEventListener("click", handleStaticChipClick);
+  }
+}
+
+function bootSearch(interaction = null) {
+  if (interaction) {
+    pendingInteraction = interaction;
+  }
+
+  if (controller) {
+    if (pendingInteraction?.query) {
+      controller.setQuery(pendingInteraction.query);
+      pendingInteraction = null;
+    }
+    return Promise.resolve(controller);
+  }
+
+  if (bootPromise) {
+    return bootPromise;
+  }
+
+  clearLoadError();
+
+  bootPromise = loadSearchModule()
+    .then(({ bootInstantSearch }) => {
+      const latest = pendingInteraction;
+      pendingInteraction = null;
+
+      let initialQuery = latest?.query ?? "";
+      let focusInput = latest?.focusInput ?? false;
+      let selectionStart = latest?.selectionStart ?? null;
+      let selectionEnd = latest?.selectionEnd ?? null;
+
+      if (latest?.source === "form" && staticInput && staticInput.isConnected) {
+        initialQuery = staticInput.value;
+        focusInput = document.activeElement === staticInput || focusInput;
+        selectionStart = staticInput.selectionStart;
+        selectionEnd = staticInput.selectionEnd;
+      }
+
+      detachStaticListeners();
+      controller = bootInstantSearch({
+        initialQuery,
+        focusInput,
+        selectionStart,
+        selectionEnd,
+      });
+
+      if (pendingInteraction?.query && pendingInteraction.query !== initialQuery) {
+        controller.setQuery(pendingInteraction.query);
+        pendingInteraction = null;
+      }
+
+      return controller;
+    })
+    .catch((error) => {
+      console.error("Algolia search boot error", error);
+      showLoadError();
+      return null;
+    })
+    .finally(() => {
+      bootPromise = null;
+    });
+
+  return bootPromise;
+}
+
+function handleStaticInput() {
+  syncStaticResetVisibility();
+  preloadSearchModule();
+}
+
+function handleStaticReset() {
+  window.queueMicrotask(() => {
+    syncStaticResetVisibility();
+    staticInput?.focus();
+  });
+}
+
+function handleStaticSubmit(event) {
+  event.preventDefault();
+  bootSearch({
+    source: "form",
+    query: staticInput?.value ?? "",
+    focusInput: staticInput ? document.activeElement === staticInput : false,
+    selectionStart: staticInput?.selectionStart ?? null,
+    selectionEnd: staticInput?.selectionEnd ?? null,
+  });
+}
+
+function handleChipPointerEnter(event) {
+  if (event.target instanceof Element && event.target.closest(".suggestion-chip[data-query]")) {
+    preloadSearchModule();
+  }
+}
+
+function handleStaticChipClick(event) {
+  const suggestionBtn =
+    event.target instanceof Element ? event.target.closest(".suggestion-chip[data-query]") : null;
+  if (!suggestionBtn) return;
+
+  const nextQuery = suggestionBtn.getAttribute("data-query");
+  if (!nextQuery) return;
+
+  if (staticInput) {
+    staticInput.value = nextQuery;
+    syncStaticResetVisibility();
+  }
+
+  bootSearch({
+    source: "chip",
+    query: nextQuery,
+    focusInput: false,
+  });
+}
+
+const urlParams = new URLSearchParams(window.location.search);
+const hasSearchParams =
+  urlParams.has("q") || urlParams.has("book") || urlParams.has("page");
+
+if (hasSearchParams) {
+  const initialQueryParam = urlParams.get("q");
+  if (initialQueryParam && staticInput) {
+    staticInput.value = initialQueryParam;
+    syncStaticResetVisibility();
+  }
+  bootSearch();
+} else {
+  if (staticInput) {
+    staticInput.addEventListener("focus", preloadSearchModule);
+    staticInput.addEventListener("input", handleStaticInput);
+  }
+  if (staticForm) {
+    staticForm.addEventListener("submit", handleStaticSubmit);
+    staticForm.addEventListener("reset", handleStaticReset);
+  }
+  if (hitsContainer) {
+    hitsContainer.addEventListener("pointerenter", handleChipPointerEnter, true);
+    hitsContainer.addEventListener("click", handleStaticChipClick);
+  }
 }
