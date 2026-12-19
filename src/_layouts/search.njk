@@ -4,6 +4,7 @@ preconnectAlgolia: true
 ---
 
 <header class="search-banner text-white py-6 md:pt-8 md:pb-12">
+  {% include "../_includes/hero-picture.njk" %}
   <div class="container mx-auto max-w-6xl px-6 md:px-10">
     {% include "../_includes/nav.njk" %}
     <div class="mt-8 md:mt-10">
@@ -16,7 +17,7 @@ preconnectAlgolia: true
     </div>
   </div>
 </header>
-<main id="main-content" class="flex-1">
+<main id="main-content" class="relative flex-1">
   <div class="container mx-auto max-w-6xl px-6 pb-14 md:px-10">
     {{ content | safe }}
   </div>
