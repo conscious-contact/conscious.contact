@@ -11,7 +11,6 @@ import {
   clearRefinements,
   stats,
 } from "instantsearch.js/es/widgets";
-import Alpine from "@alpinejs/csp";
 import "../css/search.css";
 
 const {
@@ -379,27 +378,24 @@ if (hitsContainer) {
   });
 }
 
-try {
-  window.Alpine = Alpine;
-  Alpine.data("bookFilter", () => ({
-    open: false,
-    toggle() {
-      this.open = !this.open;
-    },
-    get panelClass() {
-      return this.open ? "block" : "hidden md:block";
-    },
-    get expandedAttr() {
-      return this.open ? "true" : "false";
-    },
-    get chevronClass() {
-      return this.open ? "rotate-180" : "";
-    },
-  }));
-  Alpine.start();
-} catch (error) {
-  console.error("Alpinejs start error", error);
+function initMobileBookFilter() {
+  const toggleBtn = document.querySelector("[data-book-filter-toggle]");
+  const panel = document.getElementById("book-filter-panel");
+  const chevron = document.querySelector("[data-book-filter-chevron]");
+  if (!toggleBtn || !panel) return;
+
+  let open = false;
+  toggleBtn.addEventListener("click", () => {
+    open = !open;
+    toggleBtn.setAttribute("aria-expanded", open ? "true" : "false");
+    panel.classList.toggle("hidden", !open);
+    if (chevron) {
+      chevron.classList.toggle("rotate-180", open);
+    }
+  });
 }
+
+initMobileBookFilter();
 
 try {
   search.start();
