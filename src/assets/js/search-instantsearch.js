@@ -1,13 +1,13 @@
 import { liteClient as algoliasearch } from "algoliasearch/lite";
 import instantsearch from "instantsearch.js";
 import { history } from "instantsearch.js/es/lib/routers";
+import { connectCurrentRefinements } from "instantsearch.js/es/connectors";
 import {
   searchBox,
   hits,
   configure,
   pagination,
   refinementList,
-  currentRefinements,
   clearRefinements,
   stats,
 } from "instantsearch.js/es/widgets";
@@ -167,6 +167,171 @@ function restoreInputFocus({ focusInput, selectionStart, selectionEnd }) {
       // Some input types/browsers reject setSelectionRange in edge states.
     }
   }
+}
+
+function createAccessibleCurrentRefinementsWidget(search) {
+  let pendingChipFocus = null;
+  let activeDeleteButton = null;
+  let boundContainer = null;
+
+  function clearPendingChipFocus() {
+    pendingChipFocus = null;
+    activeDeleteButton = null;
+  }
+
+  function handleExternalInteraction(event) {
+    if (pendingChipFocus === null) return;
+    const target = event.target;
+    if (
+      activeDeleteButton &&
+      target instanceof Node &&
+      activeDeleteButton.contains(target)
+    ) {
+      return;
+    }
+    clearPendingChipFocus();
+  }
+
+  const handleSearchError = () => {
+    clearPendingChipFocus();
+  };
+
+  function resolveContainer(container) {
+    if (typeof container === "string") {
+      return document.querySelector(container);
+    }
+    return container instanceof Element ? container : null;
+  }
+
+  const renderCurrentRefinements = (renderOptions, isFirstRender) => {
+    const { items, canRefine, widgetParams } = renderOptions;
+    const container = resolveContainer(widgetParams.container);
+    if (!container) return;
+
+    if (isFirstRender) {
+      boundContainer = container;
+      document.addEventListener("pointerdown", handleExternalInteraction, true);
+      document.addEventListener("focusin", handleExternalInteraction, true);
+      search.on("error", handleSearchError);
+    }
+
+    const activeEl = document.activeElement;
+    const preservedFocusLabel =
+      pendingChipFocus === null &&
+      activeEl instanceof HTMLButtonElement &&
+      activeEl.classList.contains("ais-CurrentRefinements-delete") &&
+      container.contains(activeEl)
+        ? activeEl.getAttribute("aria-label")
+        : null;
+
+    const root = document.createElement("div");
+    root.className = canRefine
+      ? "ais-CurrentRefinements"
+      : "ais-CurrentRefinements ais-CurrentRefinements--noRefinement";
+
+    const list = document.createElement("ul");
+    list.className = "ais-CurrentRefinements-list";
+
+    let buttonIndex = 0;
+
+    for (const item of items) {
+      const listItem = document.createElement("li");
+      listItem.className = "ais-CurrentRefinements-item";
+
+      const labelSpan = document.createElement("span");
+      labelSpan.className = "ais-CurrentRefinements-label";
+      labelSpan.textContent = `${item.label}: `;
+      listItem.appendChild(labelSpan);
+
+      for (const refinement of item.refinements) {
+        const categorySpan = document.createElement("span");
+        categorySpan.className = "ais-CurrentRefinements-category";
+
+        const categoryLabel = document.createElement("span");
+        categoryLabel.className = "ais-CurrentRefinements-categoryLabel";
+        categoryLabel.textContent = refinement.label;
+        categorySpan.appendChild(categoryLabel);
+
+        const currentButtonIndex = buttonIndex;
+        buttonIndex += 1;
+
+        const buttonLabel = `Remove ${refinement.label} filter`;
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "ais-CurrentRefinements-delete";
+        deleteButton.setAttribute("aria-label", buttonLabel);
+
+        const iconSpan = document.createElement("span");
+        iconSpan.setAttribute("aria-hidden", "true");
+        iconSpan.textContent = "✕";
+        deleteButton.appendChild(iconSpan);
+
+        deleteButton.addEventListener("click", (event) => {
+          event.preventDefault();
+          pendingChipFocus = {
+            index: currentButtonIndex,
+            label: buttonLabel,
+          };
+          activeDeleteButton = deleteButton;
+          item.refine(refinement);
+        });
+
+        categorySpan.appendChild(deleteButton);
+        listItem.appendChild(categorySpan);
+      }
+
+      list.appendChild(listItem);
+    }
+
+    root.appendChild(list);
+    container.replaceChildren(root);
+
+    const remainingButtons = Array.from(
+      container.querySelectorAll(".ais-CurrentRefinements-delete")
+    );
+
+    if (!isFirstRender && pendingChipFocus !== null) {
+      const stillPresent = remainingButtons.some(
+        (btn) => btn.getAttribute("aria-label") === pendingChipFocus.label
+      );
+      if (!stillPresent) {
+        const targetIndex = pendingChipFocus.index;
+        clearPendingChipFocus();
+
+        if (remainingButtons.length > 0) {
+          const nextButton =
+            remainingButtons[
+              Math.min(targetIndex, remainingButtons.length - 1)
+            ];
+          nextButton.focus({ preventScroll: true });
+        } else {
+          const searchInput = document.querySelector(
+            "#searchbox .ais-SearchBox-input"
+          );
+          searchInput?.focus({ preventScroll: true });
+        }
+      }
+    } else if (preservedFocusLabel) {
+      const matchingButton = remainingButtons.find(
+        (btn) => btn.getAttribute("aria-label") === preservedFocusLabel
+      );
+      matchingButton?.focus({ preventScroll: true });
+    }
+  };
+
+  const unmountCurrentRefinements = () => {
+    clearPendingChipFocus();
+    document.removeEventListener("pointerdown", handleExternalInteraction, true);
+    document.removeEventListener("focusin", handleExternalInteraction, true);
+    search.removeListener("error", handleSearchError);
+    boundContainer?.replaceChildren();
+    boundContainer = null;
+  };
+
+  return connectCurrentRefinements(
+    renderCurrentRefinements,
+    unmountCurrentRefinements
+  );
 }
 
 function createSearchInstance() {
@@ -407,7 +572,7 @@ function createSearchInstance() {
       limit: 20,
       sortBy: ["isRefined", "count:desc", "name:asc"],
     }),
-    currentRefinements({
+    createAccessibleCurrentRefinementsWidget(search)({
       container: "#current-refinements",
       includedAttributes: [REFINEMENT_ATTRIBUTE],
       transformItems(items) {
