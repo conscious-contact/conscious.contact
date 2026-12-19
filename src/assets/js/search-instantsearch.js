@@ -34,6 +34,110 @@ const SUGGESTED_QUERIES = [
 let searchInstance = null;
 let pendingFocusRestore = null;
 
+function isElementVisible(element) {
+  return (
+    element instanceof HTMLElement &&
+    element.isConnected &&
+    !element.hasAttribute("disabled") &&
+    element.getClientRects().length > 0
+  );
+}
+
+function isFocusLost() {
+  const active = document.activeElement;
+  if (!active || active === document.body || active === document.documentElement) {
+    return true;
+  }
+  if (!active.isConnected) {
+    return true;
+  }
+  return active instanceof Element && active.getClientRects().length === 0;
+}
+
+function findFirstVisible(selector, root = document) {
+  const elements = root.querySelectorAll(selector);
+  for (const element of elements) {
+    if (isElementVisible(element)) {
+      return element;
+    }
+  }
+  return null;
+}
+
+function resolveFilterFallbackTarget() {
+  const firstCheckbox = findFirstVisible(".ais-RefinementList-checkbox");
+  if (firstCheckbox) return firstCheckbox;
+
+  const mobileToggle = findFirstVisible('button[aria-controls="book-filter-panel"]');
+  if (mobileToggle) return mobileToggle;
+
+  return findFirstVisible("#searchbox .ais-SearchBox-input");
+}
+
+function createFocusCoordinator() {
+  let pendingIntent = null;
+
+  function resolveTarget(intent) {
+    if (intent.type === "suggestion-chip") {
+      return findFirstVisible("#searchbox .ais-SearchBox-input");
+    }
+
+    if (intent.type === "remove-refinement") {
+      const activeFilters = document.querySelector(".search-active-filters");
+      const remainingButtons = activeFilters
+        ? Array.from(activeFilters.querySelectorAll(".ais-CurrentRefinements-delete")).filter(
+            isElementVisible
+          )
+        : [];
+      if (remainingButtons.length > 0) {
+        const index = Math.min(intent.chipIndex ?? 0, remainingButtons.length - 1);
+        return remainingButtons[Math.max(0, index)];
+      }
+      return resolveFilterFallbackTarget();
+    }
+
+    if (intent.type === "clear-refinements") {
+      return resolveFilterFallbackTarget();
+    }
+
+    return null;
+  }
+
+  return {
+    setIntent(intent) {
+      pendingIntent = intent ? { ...intent } : null;
+    },
+    clear() {
+      pendingIntent = null;
+    },
+    applyOnRender(currentQuery, status) {
+      if (!pendingIntent) return;
+      if (pendingIntent.expectedQuery && currentQuery !== pendingIntent.expectedQuery) {
+        return;
+      }
+
+      const focusLost = isFocusLost();
+      if (!focusLost) {
+        if (status === "loading" || status === "stalled") {
+          return;
+        }
+        pendingIntent = null;
+        return;
+      }
+
+      const target = resolveTarget(pendingIntent);
+      if (target && isElementVisible(target)) {
+        pendingIntent = null;
+        target.focus();
+      } else if (status !== "loading" && status !== "stalled") {
+        pendingIntent = null;
+      }
+    },
+  };
+}
+
+const focusCoordinator = createFocusCoordinator();
+
 function restoreInputFocus({ focusInput, selectionStart, selectionEnd }) {
   if (!focusInput) return;
   const input = document.querySelector("#searchbox .ais-SearchBox-input");
@@ -346,16 +450,58 @@ function createSearchInstance(initialQuery = "") {
   search.on("render", () => {
     enhanceSearchInput();
     syncWorkspaceState();
+    const currentQuery = search.renderState[INDEX_NAME]?.searchBox?.query || "";
     if (pendingFocusRestore) {
       const expectedQuery = pendingFocusRestore.expectedQuery;
-      const currentQuery = search.renderState[INDEX_NAME]?.searchBox?.query || "";
       if (!expectedQuery || currentQuery === expectedQuery) {
         const toRestore = pendingFocusRestore;
         pendingFocusRestore = null;
         restoreInputFocus(toRestore);
       }
     }
+    focusCoordinator.applyOnRender(currentQuery, search.status);
   });
+
+  search.on("error", () => {
+    focusCoordinator.clear();
+  });
+
+  document.addEventListener("focusin", () => {
+    focusCoordinator.clear();
+  });
+
+  const activeFilters = document.querySelector(".search-active-filters");
+  if (activeFilters) {
+    activeFilters.addEventListener(
+      "click",
+      (event) => {
+        if (!(event.target instanceof Element)) return;
+
+        const deleteBtn = event.target.closest(".ais-CurrentRefinements-delete");
+        if (deleteBtn) {
+          const deleteButtons = Array.from(
+            activeFilters.querySelectorAll(".ais-CurrentRefinements-delete")
+          );
+          const chipIndex = deleteButtons.indexOf(deleteBtn);
+          focusCoordinator.setIntent({
+            type: "remove-refinement",
+            chipIndex: chipIndex >= 0 ? chipIndex : 0,
+          });
+          return;
+        }
+
+        const clearBtn = event.target.closest(".ais-ClearRefinements-button");
+        if (
+          clearBtn &&
+          !clearBtn.hasAttribute("disabled") &&
+          !clearBtn.classList.contains("ais-ClearRefinements-button--disabled")
+        ) {
+          focusCoordinator.setIntent({ type: "clear-refinements" });
+        }
+      },
+      true
+    );
+  }
 
   const hitsContainer = document.getElementById("hits");
   const copyStatus = document.getElementById("copy-status");
@@ -366,6 +512,10 @@ function createSearchInstance(initialQuery = "") {
       if (suggestionBtn) {
         const nextQuery = suggestionBtn.getAttribute("data-query");
         if (nextQuery) {
+          focusCoordinator.setIntent({
+            type: "suggestion-chip",
+            expectedQuery: nextQuery,
+          });
           search.setUiState((prev) => ({
             ...prev,
             [INDEX_NAME]: {
@@ -409,8 +559,11 @@ function createSearchInstance(initialQuery = "") {
   return search;
 }
 
-function setQuery(query) {
+function setQuery(query, focusIntent = null) {
   if (!searchInstance) return;
+  if (focusIntent) {
+    focusCoordinator.setIntent(focusIntent);
+  }
   searchInstance.setUiState((prev) => ({
     ...prev,
     [INDEX_NAME]: {
@@ -432,6 +585,10 @@ export function bootInstantSearch(options = {}) {
       selectionEnd: options.selectionEnd,
       expectedQuery: initialQuery,
     };
+  }
+
+  if (options.focusIntent) {
+    focusCoordinator.setIntent(options.focusIntent);
   }
 
   if (!searchInstance) {
