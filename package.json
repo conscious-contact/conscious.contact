@@ -23,7 +23,6 @@
     "tailwindcss": "4.3.5"
   },
   "dependencies": {
-    "@alpinejs/csp": "3.17.6",
     "algoliasearch": "5.67.0",
     "instantsearch.css": "8.26.0",
     "instantsearch.js": "4.124.0"
