@@ -66,8 +66,9 @@
   }
 
   :where(a:any-link, button, input, summary, [tabindex]):focus-visible {
-    outline: 2px solid var(--color-pine-700);
+    outline: 2px solid var(--color-pine-900);
     outline-offset: 2px;
+    box-shadow: 0 0 0 2px #ffffff;
   }
 }
 
@@ -98,8 +99,9 @@
 
 .skip-link:focus {
   inset-block-start: 1rem;
-  outline: 2px solid var(--color-brass-300);
+  outline: 2px solid var(--color-pine-900);
   outline-offset: 2px;
+  box-shadow: 0 0 0 2px #ffffff;
 }
 
 .site-hero,

@@ -20,7 +20,8 @@
 
 .ais-SearchBox-form:focus-within {
   border-color: var(--color-pine-800);
-  outline: 2px solid var(--color-pine-700);
+  box-shadow: 0 0 0 2px #ffffff, 0 2px 8px rgba(20, 51, 61, 0.08);
+  outline: 2px solid var(--color-pine-900);
   outline-offset: 2px;
 }
 
@@ -44,6 +45,7 @@
 
 .ais-SearchBox-input:focus {
   outline: none;
+  box-shadow: none;
 }
 
 .ais-SearchBox-input::-ms-clear,
