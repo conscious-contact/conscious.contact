@@ -74,7 +74,17 @@ function syncStaticResetVisibility() {
   staticReset.hidden = staticInput.value.length === 0;
 }
 
+function handleStaticFocusIn(event) {
+  if (
+    pendingInteraction?.focusIntent &&
+    event.target !== pendingInteraction.triggerElement
+  ) {
+    pendingInteraction.focusIntent = null;
+  }
+}
+
 function detachStaticListeners() {
+  document.removeEventListener("focusin", handleStaticFocusIn);
   if (staticInput) {
     staticInput.removeEventListener("focus", preloadSearchModule);
     staticInput.removeEventListener("input", handleStaticInput);
@@ -96,7 +106,7 @@ function bootSearch(interaction = null) {
 
   if (controller) {
     if (pendingInteraction?.query) {
-      controller.setQuery(pendingInteraction.query);
+      controller.setQuery(pendingInteraction.query, pendingInteraction.focusIntent ?? null);
       pendingInteraction = null;
     }
     return Promise.resolve(controller);
@@ -131,16 +141,18 @@ function bootSearch(interaction = null) {
         focusInput,
         selectionStart,
         selectionEnd,
+        focusIntent: latest?.focusIntent ?? null,
       });
 
       if (pendingInteraction?.query && pendingInteraction.query !== initialQuery) {
-        controller.setQuery(pendingInteraction.query);
+        controller.setQuery(pendingInteraction.query, pendingInteraction.focusIntent ?? null);
         pendingInteraction = null;
       }
 
       return controller;
     })
     .catch((error) => {
+      pendingInteraction = null;
       console.error("Algolia search boot error", error);
       showLoadError();
       return null;
@@ -198,6 +210,11 @@ function handleStaticChipClick(event) {
     source: "chip",
     query: nextQuery,
     focusInput: false,
+    focusIntent: {
+      type: "suggestion-chip",
+      expectedQuery: nextQuery,
+    },
+    triggerElement: suggestionBtn,
   });
 }
 
@@ -213,6 +230,7 @@ if (hasSearchParams) {
   }
   bootSearch();
 } else {
+  document.addEventListener("focusin", handleStaticFocusIn);
   if (staticInput) {
     staticInput.addEventListener("focus", preloadSearchModule);
     staticInput.addEventListener("input", handleStaticInput);
