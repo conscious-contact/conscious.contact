@@ -48,7 +48,7 @@ function restoreInputFocus({ focusInput, selectionStart, selectionEnd }) {
   }
 }
 
-function createSearchInstance(initialQuery = "") {
+function createSearchInstance() {
   const algoliaClient = algoliasearch(APP_ID, SEARCH_ONLY_API_KEY);
 
   const searchClient = {
@@ -154,7 +154,7 @@ function createSearchInstance(initialQuery = "") {
       container: "#searchbox",
       placeholder: "Search a phrase, step, or theme…",
       searchAsYouType: false,
-      autofocus: !initialQuery,
+      autofocus: false,
       templates: {
         submit: ({ cssClasses }, { html }) => html`
           <span class="${cssClasses.submitIcon}">Search</span>
@@ -453,7 +453,7 @@ export function bootInstantSearch(options = {}) {
       statsEl.replaceChildren();
     }
 
-    searchInstance = createSearchInstance(initialQuery);
+    searchInstance = createSearchInstance();
     searchInstance.start();
   }
 
