@@ -33,6 +33,23 @@ const SUGGESTED_QUERIES = [
 
 let searchInstance = null;
 let pendingFocusRestore = null;
+const copyResetTimers = new WeakMap();
+
+function buildCopyAriaLabel(book, page, action = "Copy") {
+  const cleanBook = String(book ?? "").trim();
+  const cleanPage = String(page ?? "").trim();
+
+  if (cleanBook && cleanPage) {
+    return `${action} passage from ${cleanBook}, page ${cleanPage}`;
+  }
+  if (cleanBook) {
+    return `${action} passage from ${cleanBook}`;
+  }
+  if (cleanPage) {
+    return `${action} passage from page ${cleanPage}`;
+  }
+  return action === "Copied" ? "Copied" : "Copy passage";
+}
 
 function restoreInputFocus({ focusInput, selectionStart, selectionEnd }) {
   if (!focusInput) return;
@@ -212,6 +229,7 @@ function createSearchInstance() {
               <button
                 type="button"
                 class="hit-card__copy"
+                aria-label="${buildCopyAriaLabel(hit.Book, hit.Page)}"
                 data-copy-book="${hit.Book ?? ""}"
                 data-copy-page="${hit.Page ?? ""}"
                 data-copy-content="${hit.Content ?? ""}"
@@ -388,15 +406,23 @@ function createSearchInstance() {
 
         try {
           await navigator.clipboard.writeText(formatted);
+          const existingTimer = copyResetTimers.get(copyBtn);
+          if (existingTimer) {
+            window.clearTimeout(existingTimer);
+          }
           copyBtn.textContent = "Copied";
+          copyBtn.setAttribute("aria-label", buildCopyAriaLabel(book, page, "Copied"));
           copyBtn.dataset.copied = "true";
           if (copyStatus) {
             copyStatus.textContent = `Copied passage from ${citation}.`;
           }
-          window.setTimeout(() => {
+          const timerId = window.setTimeout(() => {
+            copyResetTimers.delete(copyBtn);
             copyBtn.textContent = "Copy passage";
+            copyBtn.setAttribute("aria-label", buildCopyAriaLabel(book, page, "Copy"));
             delete copyBtn.dataset.copied;
           }, 2000);
+          copyResetTimers.set(copyBtn, timerId);
         } catch {
           if (copyStatus) {
             copyStatus.textContent = "Unable to copy passage to clipboard.";
