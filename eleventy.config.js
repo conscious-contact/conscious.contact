@@ -12,6 +12,7 @@ export default function (eleventyConfig) {
     "src/favicon.ico": "public/favicon.ico",
     "src/favicon.svg": "public/favicon.svg",
     "src/apple-touch-icon.png": "public/apple-touch-icon.png",
+    "src/assets/img/header.jpg": "public/og-image.jpg",
   });
 
   eleventyConfig.addPlugin(EleventyVitePlugin, {
